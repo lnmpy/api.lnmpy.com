@@ -58,32 +58,43 @@ export function mergeUserinfo(infos: string[]): string {
 async function loadClashProxies(
     url: string,
     storage?: R2Bucket,
-    useCache: boolean = false,
+    cacheMode: string = "",
     userinfos: string[] = [],
 ): Promise<ClashProxy[]> {
     const urlTrimmed = url.trim();
+    const cacheFirst = cacheMode === "2";
+    const useCache = cacheMode === "1" || cacheFirst;
     const cache = useCache ? storage : undefined;
     const cacheKey = cache ? `clash_converter_cache/${await sha256(urlTrimmed)}` : "";
-    let config: ClashConfig;
+    let config: ClashConfig | undefined;
 
-    try {
-        const res = await fetchAsClashClient(urlTrimmed);
-        if (!res.ok) {
-            throw new Error(`Fetch failed with status ${res.status}`);
+    if (cacheFirst && cache) {
+        const cacheObject = await cache.get(cacheKey);
+        if (cacheObject) {
+            config = yaml.load(await cacheObject.text()) as ClashConfig;
         }
-        config = yaml.load(await res.text()) as ClashConfig;
-        const userinfo = res.headers.get("subscription-userinfo");
-        if (userinfo) {
-            config["subscription-userinfo"] = userinfo;
+    }
+
+    if (!config) {
+        try {
+            const res = await fetchAsClashClient(urlTrimmed);
+            if (!res.ok) {
+                throw new Error(`Fetch failed with status ${res.status}`);
+            }
+            config = yaml.load(await res.text()) as ClashConfig;
+            const userinfo = res.headers.get("subscription-userinfo");
+            if (userinfo) {
+                config["subscription-userinfo"] = userinfo;
+            }
+            await cache?.put(cacheKey, yaml.dump(config));
+        } catch (e) {
+            const cacheObject = await cache?.get(cacheKey);
+            if (!cacheObject) {
+                throw e;
+            }
+            console.error(`Failed to fetch ${urlTrimmed}, using cache:`, e);
+            config = yaml.load(await cacheObject.text()) as ClashConfig;
         }
-        await cache?.put(cacheKey, yaml.dump(config));
-    } catch (e) {
-        const cacheObject = await cache?.get(cacheKey);
-        if (!cacheObject) {
-            throw e;
-        }
-        console.error(`Failed to fetch ${urlTrimmed}, using cache:`, e);
-        config = yaml.load(await cacheObject.text()) as ClashConfig;
     }
 
     if (config["subscription-userinfo"]) {
@@ -119,7 +130,7 @@ export async function buildProxy(config: ClashConfig,
             const ps = await loadClashProxies(
                 url,
                 r2_storgae,
-                requestParams["cache"] === "1",
+                requestParams["cache"],
                 userinfos,
             );
             ps.forEach((p) => {

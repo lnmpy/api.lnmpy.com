@@ -79,7 +79,7 @@ export async function buildProxyGroup(
 			proxies: proxies.filter((n) => n.includes("🇺🇸")),
 		},
 		...(requestParams["sub_group"] === "true"
-			? ["美国节点-Gemini", "美国节点-OpenAI", "美国节点-Claude"].map((name) => ({
+			? ["🇺🇸 美国节点-Gemini", "🇺🇸 美国节点-OpenAI", "🇺🇸 美国节点-Claude"].map((name) => ({
 					name,
 					type: "url-test" as const,
 					url: "http://www.gstatic.com/generate_204",
