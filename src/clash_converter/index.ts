@@ -18,7 +18,7 @@ async function loadR2Profile(
 		return "";
 	}
 	const profileObject = await r2_storgae.get(
-		`clash_converter_profile/${profile}.yaml`,
+		`clash_converter_profile/${profile}`,
 	);
 	if (!profileObject) {
 		return "";
@@ -48,30 +48,32 @@ const app = new Hono<{
 }>();
 app.get("/", async (c) => {
 	try {
-		const requestParams: Record<string, any> = { ...c.req.query() };
-		const profile = await loadR2Profile(requestParams, c.env.r2_storgae);
-		let clashConfig = null;
-		if (!!profile) {
-			clashConfig = yaml.load(profile) as ClashConfig;
-		} else {
-			if (!requestParams["url"]) {
-				return c.text("url parameter missing", 404, {
-					"Content-Type": "text/plain;charset=utf-8",
-				});
-			}
-			clashConfig = yaml.load(await loadR2Template(requestParams, c.env.r2_storgae)) as ClashConfig;
-			clashConfig = await buildProxy(clashConfig, requestParams, c.env.r2_storgae);
-
-			if (clashConfig.proxies.length === 0) {
-				return c.text("url no proxies", 400, {
-					"Content-Type": "text/plain;charset=utf-8",
-				});
-			}
-
-			clashConfig = await buildRule(clashConfig, requestParams, c.env.r2_storgae);
-			clashConfig = await buildProxyGroup(clashConfig, requestParams);
+		let requestParams: Record<string, any> = { ...c.req.query() };
+		const profileParams = await loadR2Profile(requestParams, c.env.r2_storgae);
+		if (profileParams) {
+			requestParams = {
+				...Object.fromEntries(new URLSearchParams(profileParams.trim()).entries()),
+				...requestParams,
+			};
 		}
 
+		if (!requestParams["url"]) {
+			return c.text("url parameter missing", 404, {
+				"Content-Type": "text/plain;charset=utf-8",
+			});
+		}
+
+		let clashConfig = yaml.load(await loadR2Template(requestParams, c.env.r2_storgae)) as ClashConfig;
+		clashConfig = await buildProxy(clashConfig, requestParams, c.env.r2_storgae);
+
+		if (clashConfig.proxies.length === 0) {
+			return c.text("url no proxies", 400, {
+				"Content-Type": "text/plain;charset=utf-8",
+			});
+		}
+
+		clashConfig = await buildRule(clashConfig, requestParams, c.env.r2_storgae);
+		clashConfig = await buildProxyGroup(clashConfig, requestParams);
 		clashConfig = await buildWithExtConfig(clashConfig, requestParams);
 
 		const userinfo = mergeUserinfo([clashConfig["subscription-userinfo"] || ""]);
