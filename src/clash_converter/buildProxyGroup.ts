@@ -81,11 +81,11 @@ export async function buildProxyGroup(
 		...(requestParams["sub_group"] === "true"
 			? ["🇺🇸 美国节点-Gemini", "🇺🇸 美国节点-OpenAI", "🇺🇸 美国节点-Claude"].map((name) => ({
 					name,
-					type: "url-test" as const,
+					type: "select" as const,
 					url: "http://www.gstatic.com/generate_204",
 					interval: 600,
 					tolerance: 120,
-					proxies: proxies.filter((n) => n.includes("🇺🇸")),
+					proxies: ["🇺🇸 美国节点", ...proxies.filter((n) => n.includes("🇺🇸"))],
 				}))
 			: []),
 		{
