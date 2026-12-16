@@ -55,6 +55,24 @@ export async function buildProxyGroup(
 			proxies: (config.proxies || []).map((p) => p.name),
 		},
 		{
+			name: "🇺🇸 美国节点",
+			type: "url-test",
+			url: "http://www.gstatic.com/generate_204",
+			interval: 600,
+			tolerance: 120,
+			proxies: proxies.filter((n) => n.includes("🇺🇸")),
+		},
+		...(requestParams["sub_group"] === "true"
+			? ["🇺🇸 美国节点-Gemini", "🇺🇸 美国节点-OpenAI", "🇺🇸 美国节点-Claude"].map((name) => ({
+					name,
+					type: "select" as const,
+					url: "http://www.gstatic.com/generate_204",
+					interval: 600,
+					tolerance: 120,
+					proxies: proxies.filter((n) => n.includes("🇺🇸")),
+				}))
+			: []),
+		{
 			name: "🇭🇰 香港节点",
 			type: "url-test",
 			url: "http://www.gstatic.com/generate_204",
@@ -70,24 +88,6 @@ export async function buildProxyGroup(
 			tolerance: 120,
 			proxies: proxies.filter((n) => n.includes("🇸🇬")),
 		},
-		{
-			name: "🇺🇸 美国节点",
-			type: "url-test",
-			url: "http://www.gstatic.com/generate_204",
-			interval: 600,
-			tolerance: 120,
-			proxies: proxies.filter((n) => n.includes("🇺🇸")),
-		},
-		...(requestParams["sub_group"] === "true"
-			? ["🇺🇸 美国节点-Gemini", "🇺🇸 美国节点-OpenAI", "🇺🇸 美国节点-Claude"].map((name) => ({
-					name,
-					type: "select" as const,
-					url: "http://www.gstatic.com/generate_204",
-					interval: 600,
-					tolerance: 120,
-					proxies: ["🇺🇸 美国节点", ...proxies.filter((n) => n.includes("🇺🇸"))],
-				}))
-			: []),
 		{
 			name: "🇯🇵 日本节点",
 			type: "url-test",
