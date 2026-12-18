@@ -41,6 +41,17 @@ async function loadR2Template(
 	return templateObject.text();
 }
 
+function parseProfileParams(profileParams: string): Record<string, string> {
+	const result: Record<string, string> = {};
+	for (const line of profileParams.split(/\r?\n/)) {
+		const idx = line.indexOf("=");
+		if (idx > 0) {
+			result[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
+		}
+	}
+	return result;
+}
+
 const app = new Hono<{
 	Bindings: {
 		r2_storgae: R2Bucket;
@@ -52,7 +63,7 @@ app.get("/", async (c) => {
 		const profileParams = await loadR2Profile(requestParams, c.env.r2_storgae);
 		if (profileParams) {
 			requestParams = {
-				...Object.fromEntries(new URLSearchParams(profileParams.trim()).entries()),
+				...parseProfileParams(profileParams),
 				...requestParams,
 			};
 		}
